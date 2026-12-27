@@ -141,6 +141,20 @@ python tools/make-icon.py   # 需要 Pillow
 - 助手通过 PowerShell 现场编译 C# 启动，个别安全软件可能提示脚本编译行为；源码就在 `helper/PetApp.cs`，可自行审查或加信任。
 - 当前实现针对 DSH `0.4.0-rc.1` 的事件名与数据结构；DSH 升级后先跑单元测试和插件启用检查。
 
+## 素材来源
+
+角色图像及由其衍生的 GIF / WebM / PNG 动画素材，来自 **王心凌小红书账号** 的公开图集：
+
+- **作者／账号：** 王心凌（小红书）
+- **图集标题：** ㄧ起唱歌、一起大笑的夜晚总是特别珍贵
+- **原帖链接：** <https://www.xiaohongshu.com/discovery/item/6a65df9f000000001c00cf18?source=webshare&xhsshare=pc_web&xsec_token=ABYoCmOkoaDY5tI8rIZEGmuognnTuLP1NGAy7epg_JwWs=&xsec_source=pc_share>
+- **分享口令：** `wIDfUM9NwaB3QA7`
+- **分享文案：** `77 【ㄧ起唱歌、一起大笑的夜晚总是特别珍贵 - 王心凌 | 小红书 - 你的生活兴趣社区】 😆 wIDfUM9NwaB3QA7 😆`
+
+以上角色图像及衍生动画素材的版权归王心凌及相关权利人所有。本项目不主张对这些素材的所有权，也不代表相关权利人作出授权；如需转载、分发或商用，请先自行确认并取得相应授权。代码部分的权利与素材权利相互独立。
+
+`sound/` 下的两份音效由项目维护者另行提供，本仓库不注明其原始出处，也不对其授予额外使用许可。
+
 ## 许可与署名
 
-助手代码和 DSH bundle 做法改编自本机工作区已有的 `desktop-pet` 项目（其 README 声明代码为 MIT）；上游参考与素材权利说明见 `NOTICE.md`。Cyndi 的角色图像和两份音效由你提供，代码许可不覆盖这些素材本身。
+助手代码和 DSH bundle 做法改编自本机工作区已有的 `desktop-pet` 项目（其 README 声明代码为 MIT）；上游参考与素材权利说明见 `NOTICE.md`。角色图像及动画素材来源见上方「素材来源」，代码许可不覆盖这些素材本身。
