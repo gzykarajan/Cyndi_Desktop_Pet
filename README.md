@@ -1,8 +1,8 @@
 # Cyndi 桌宠
 
-一个只配合 DeepSeek Harness（DSH）使用的 Windows 桌面宠物。DSH 启动时，Cyndi 会以透明置顶、不抢焦点的小窗出现在屏幕右下角；她会根据你的会话状态在「安静」「思考」之间切换，在任务完成时播放「搞定」，并用表情动作回应你的招呼、夸奖、鼓励和关心。
+一套配合 DeepSeek Harness（DSH）使用的 Cyndi 主题 Windows 桌面宠物软件。
 
-实现不依赖 Rust、MSVC、Tauri、Electron 或 WebView2 安装包。桌宠是一个独立的 WinForms/GDI+ 小助手，由 DSH Host 插件通过 Windows 自带的 Windows PowerShell 5.1 和 .NET Framework 4.8 启动。
+基于 **C# WinForms / GDI+** 开发桌面助手，使用 Windows PowerShell 5.1 启动并在 .NET Framework 4.8 上运行；DSH 侧提供一个 **JavaScript（ES Module）Host 插件**，负责启动助手、订阅会话事件并通过命名管道与其通信。运行依赖 **Windows 10/11、Windows PowerShell 5.1、.NET Framework 4.8、DSH 桌面版**（当前适配 DSH `0.4.0-rc.1`）。
 
 ## 已实现的功能
 
@@ -13,7 +13,7 @@
 - **互动**：左键点她 → 害羞 + 一句气泡台词；按住拖动可移动，松手落回当前屏幕任务栏上方。
 - **托盘菜单**：显示、动作演示、音效开关、隐藏、退出。隐藏后不会被后台事件重新弹出，需要托盘点「显示 Cyndi」或直接命令显示。
 - **音效**：打招呼和搞定会分别播放提供的招呼/完成音效；托盘可静音。
-- **无需额外运行时**：动画已在构建时烘焙成 PNG 帧，运行只需要 Windows 10/11 自带的 PowerShell 5.1 和 .NET Framework 4.8。
+- **PNG 帧动画**：角色动画在构建时烘焙为 PNG 帧序列，由桌面助手逐帧播放。
 
 ## DSH 触发规则
 
@@ -108,7 +108,7 @@ DSH 的运行时诊断：助手命名管道是 `dsh-cyndi-desktop-pet-v1`，支�
 
 ## 素材构建
 
-运行时不需要 FFmpeg/Python；只有重新烘焙素材时才需要，且原素材保持不变：
+重新烘焙素材需要 FFmpeg 和 Python/Pillow，运行时使用已生成的 PNG 帧和 WAV 音效；原素材保持不变：
 
 ```powershell
 pwsh -File tools/build-frames.ps1 -Ffmpeg C:\path\to\ffmpeg.exe
@@ -132,7 +132,7 @@ python tools/make-icon.py   # 需要 Pillow
 
 ## 环境与边界
 
-- 运行时要求：Windows 10/11、Windows PowerShell 5.1、.NET Framework 4.8、DSH 桌面版。当前机器全部已具备，不需要额外安装 Node、Python、FFmpeg、Rust、MSVC 或 WebView2。
+- 运行时要求：Windows 10/11、Windows PowerShell 5.1、.NET Framework 4.8、DSH 桌面版。
 - DSH 插件只跟踪最近一条人类消息所在的顶层会话；如果你切换到另一个会话并发送消息，桌宠会跟随新会话。
 - 离开时间按「距离插件启动或上一条人类消息」估算，不等同于检测用户是否锁屏/切换窗口。
 - 「搞定」按「本轮有工具调用或持续至少 20 秒且正常完成」判断，不分析最终回答的语义；简单问答不会触发，也不会播放完成音效。
