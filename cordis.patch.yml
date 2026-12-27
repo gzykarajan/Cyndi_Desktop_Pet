@@ -1,0 +1,7 @@
+- insert:
+    - id: cyndi-desktop-pet
+      name: '@local/cyndi-desktop-pet'
+      config:
+        enabled: true
+        awayMinutes: 30
+        doneMinSeconds: 20

@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "character": {
+    "id": "cyndi",
+    "name": "Cyndi"
+  },
+  "canvas": {
+    "width": 160,
+    "height": 320
+  },
+  "bubbleHeight": 88,
+  "showOnStart": true,
+  "soundEnabled": true,
+  "ui": {
+    "trayTooltip": "Cyndi · 右键点我",
+    "menuShow": "显示 Cyndi",
+    "menuHide": "隐藏 Cyndi",
+    "menuActions": "动作演示",
+    "menuSound": "音效",
+    "menuQuit": "退出桌宠"
+  },
+  "lines": {
+    "greet": [
+      "我来啦，今天也一起加油。",
+      "我在这儿，随时叫我。"
+    ],
+    "click": [
+      "哎呀，别戳啦。",
+      "我在呢，慢慢来。",
+      "需要我陪你一起想吗？"
+    ]
+  },
+  "sounds": {
+    "greeting": "sounds/greeting.wav",
+    "done": "sounds/done.wav"
+  },
+  "base": {
+    "idle": "idle",
+    "thinking": "thinking"
+  }
+}

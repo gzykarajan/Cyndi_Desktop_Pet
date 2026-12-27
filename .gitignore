@@ -1,0 +1,14 @@
+# Local runtime and verification artifacts
+/logs/
+/tests/artifacts/
+/tests/diag/
+/node_modules/
+Thumbs.db
+.DS_Store
+
+# Source assets: gif/ only carries the transparent WebMs needed to rebuild;
+# png/ is local-only and never published. Runtime-ready frames and converted
+# sounds live under assets/ and are tracked.
+/gif/*
+!/gif/*_透明24fps.webm
+/png/

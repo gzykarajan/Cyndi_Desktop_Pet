@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cyndi desktop pet",
+    "description": "Starts Cyndi from DSH: a transparent, always-on-top desktop pet that switches between thinking and done while following a session, and reacts with greeting, happy, cheer, shy and heart animations. Windows only; the bundle runs a Windows PowerShell / .NET Framework helper process and stops it when the plugin is unloaded."
+  }
+}

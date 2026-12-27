@@ -1,0 +1,154 @@
+{
+  "version": 2,
+  "character": {
+    "id": "cyndi",
+    "name": "Cyndi"
+  },
+  "canvas": {
+    "width": 160,
+    "height": 320
+  },
+  "bubbleHeight": 88,
+  "showOnStart": true,
+  "soundEnabled": true,
+  "ui": {
+    "trayTooltip": "Cyndi · 右键点我",
+    "menuShow": "显示 Cyndi",
+    "menuHide": "隐藏 Cyndi",
+    "menuActions": "动作演示",
+    "menuSound": "音效",
+    "menuQuit": "退出桌宠"
+  },
+  "lines": {
+    "greet": [
+      "我来啦，今天也一起加油。",
+      "我在这儿，随时叫我。"
+    ],
+    "click": [
+      "哎呀，别戳啦。",
+      "我在呢，慢慢来。",
+      "需要我陪你一起想吗？"
+    ]
+  },
+  "sounds": {
+    "greeting": "sounds/greeting.wav",
+    "done": "sounds/done.wav"
+  },
+  "base": {
+    "idle": "idle",
+    "thinking": "thinking"
+  },
+  "clips": [
+    {
+      "id": "greeting",
+      "label": "打招呼",
+      "dir": "frames/greeting",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    },
+    {
+      "id": "happy",
+      "label": "开心",
+      "dir": "frames/happy",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    },
+    {
+      "id": "cheer",
+      "label": "打气",
+      "dir": "frames/cheer",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    },
+    {
+      "id": "thinking",
+      "label": "思考",
+      "dir": "frames/thinking",
+      "fps": 16,
+      "loop": true,
+      "hold": false,
+      "frames": 48,
+      "group": "base"
+    },
+    {
+      "id": "shy",
+      "label": "害羞",
+      "dir": "frames/shy",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    },
+    {
+      "id": "idle",
+      "label": "安静待机",
+      "dir": "frames/idle",
+      "fps": 16,
+      "loop": true,
+      "hold": false,
+      "frames": 48,
+      "group": "base"
+    },
+    {
+      "id": "heart",
+      "label": "比心",
+      "dir": "frames/heart",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    },
+    {
+      "id": "done",
+      "label": "搞定",
+      "dir": "frames/done",
+      "fps": 16,
+      "loop": false,
+      "hold": false,
+      "frames": 48,
+      "group": "action"
+    }
+  ],
+  "groups": {
+    "action": [
+      "greeting",
+      "happy",
+      "cheer",
+      "shy",
+      "heart",
+      "done"
+    ],
+    "base": [
+      "thinking",
+      "idle"
+    ],
+    "click": [
+      "shy"
+    ],
+    "greeting": [
+      "greeting"
+    ],
+    "done": [
+      "done"
+    ],
+    "actions": [
+      "greeting",
+      "happy",
+      "cheer",
+      "shy",
+      "heart",
+      "done"
+    ]
+  }
+}

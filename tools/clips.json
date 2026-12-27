@@ -1,0 +1,66 @@
+[
+  {
+    "id": "greeting",
+    "label": "打招呼",
+    "src": "01_打招呼_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  },
+  {
+    "id": "happy",
+    "label": "开心",
+    "src": "02_开心_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  },
+  {
+    "id": "cheer",
+    "label": "打气",
+    "src": "03_打气_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  },
+  {
+    "id": "thinking",
+    "label": "思考",
+    "src": "04_思考_透明24fps.webm",
+    "fps": 16,
+    "loop": true,
+    "group": "base"
+  },
+  {
+    "id": "shy",
+    "label": "害羞",
+    "src": "05_害羞_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  },
+  {
+    "id": "idle",
+    "label": "安静待机",
+    "src": "06_安静待机_透明24fps.webm",
+    "fps": 16,
+    "loop": true,
+    "group": "base"
+  },
+  {
+    "id": "heart",
+    "label": "比心",
+    "src": "07_比心_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  },
+  {
+    "id": "done",
+    "label": "搞定",
+    "src": "08_搞定_透明24fps.webm",
+    "fps": 16,
+    "loop": false,
+    "group": "action"
+  }
+]

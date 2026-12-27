@@ -1,0 +1,37 @@
+{
+  "name": "@local/cyndi-desktop-pet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Starts Cyndi, a transparent, always-on-top desktop pet that follows DeepSeek Harness collaboration with animated reactions.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "helper",
+    "assets/pet.json",
+    "assets/frames",
+    "assets/sounds",
+    "assets/tray.ico",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.png",
+    "README.md",
+    "NOTICE.md",
+    "tools",
+    "tests"
+  ],
+  "scripts": {
+    "test": "node --test tests/pet-bridge.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

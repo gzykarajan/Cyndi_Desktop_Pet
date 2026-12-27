@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cyndi 桌宠",
+    "description": "在 DSH 中启动 Cyndi：透明置顶的桌面宠物，随会话切换思考与搞定，并用招呼、开心、打气、害羞、比心等动作回应你。仅支持 Windows；插件会启动一个 Windows PowerShell / .NET Framework 助手进程，关闭插件时一并退出。"
+  }
+}
