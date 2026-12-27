@@ -1,8 +1,12 @@
 # Cyndi 桌宠
 
-一套配合 DeepSeek Harness（DSH）使用的 Cyndi 主题 Windows 桌面宠物软件。
+一套配合 DeepSeek Harness（DSH）使用的 Cyndi 主题 Windows 桌面宠物软件。DSH 启动时，Cyndi 会以透明置顶、不抢焦点的小窗出现在屏幕右下角；她会根据你的会话状态在「安静」「思考」之间切换，在任务完成时播放「搞定」，并用表情动作回应你的招呼、夸奖、鼓励和关心。
 
 基于 **C# WinForms / GDI+** 开发桌面助手，使用 Windows PowerShell 5.1 启动并在 .NET Framework 4.8 上运行；DSH 侧提供一个 **JavaScript（ES Module）Host 插件**，负责启动助手、订阅会话事件并通过命名管道与其通信。运行依赖 **Windows 10/11、Windows PowerShell 5.1、.NET Framework 4.8、DSH 桌面版**（当前适配 DSH `0.4.0-rc.1`）。
+
+<p align="center">
+  <img src="image/cover%20image.jpg" alt="Cyndi 桌宠封面" width="360">
+</p>
 
 ## 已实现的功能
 
@@ -14,6 +18,14 @@
 - **托盘菜单**：显示、动作演示、音效开关、隐藏、退出。隐藏后不会被后台事件重新弹出，需要托盘点「显示 Cyndi」或直接命令显示。
 - **音效**：打招呼和搞定会分别播放提供的招呼/完成音效；托盘可静音。
 - **PNG 帧动画**：角色动画在构建时烘焙为 PNG 帧序列，由桌面助手逐帧播放。
+
+## 场景预览
+
+<p align="center">
+  <img src="image/scenario.png" alt="Cyndi 八个动作场景预览" width="100%">
+</p>
+
+八个场景：打招呼、开心、打气、思考、害羞、安静待机、比心、搞定。
 
 ## DSH 触发规则
 
@@ -94,17 +106,18 @@ DSH 的运行时诊断：助手命名管道是 `dsh-cyndi-desktop-pet-v1`，支�
 | `tools/clips.json` | 场景 ID、中文标签、源 WebM、帧率、是否循环 |
 | `tools/pet.template.json` | 画布、气泡、台词、音效路径、托盘菜单文案 |
 | `tools/build-frames.ps1` | WebM(VP9-alpha) → 裁切/缩放/透明留白后的 PNG 帧序列，并生成 `assets/pet.json` |
-| `tools/build-sounds.ps1` | 原始 MP3/WAV → 助手可播放的 PCM WAV |
+| `tools/build-sounds.ps1` | 原始 MP3/WAV（本地 `sound/`）→ 助手可播放的 PCM WAV；源音效不随仓库发布 |
 | `tools/make-icon.py` | 从本地立绘生成托盘 ICO 和插件 icon.png |
 | `assets/pet.json` | 生成后的运行时动作清单与配置 |
 | `assets/frames/<name>/0001.png…` | 8 个动作共 384 帧，16fps |
 | `assets/sounds/greeting.wav`、`done.wav` | 运行时音效 |
-| `gif/`、`sound/` | 你提供的原始素材（仓库保留烘焙所需的 8 个透明 WebM 和两份音效），运行时不会改写 |
-| `png/` | 本地候选原图和图标源图；**整个目录不提交到仓库** |
+| `gif/` | 透明 WebM 源素材；仓库只保留烘焙所需的 8 个 `*_透明24fps.webm` |
+| `png/`、`sound/` | 本地候选原图、图标源图和源音效；**两个目录都不提交到仓库** |
+| `image/` | README 封面图与场景预览图 |
 | `cordis.patch.yml` | DSH bundle 插入行，含可调配置 |
 | `logs/helper.log` | 运行时启动/错误日志，由插件自动追加 |
 
-仓库只提交重新烘焙所需的源素材：8 个透明 WebM 和两份原始音效；`png/` 整个目录（包括图标源图）只在本地保留，不随仓库发布。运行所需的 PNG 帧、WAV 音效和已生成的 `icon.png` / `assets/tray.ico` 都在仓库中，克隆后无需重新烘焙即可添加使用。
+仓库只提交 8 个透明 WebM 源文件；`png/` 和 `sound/` 两个目录只在本地保留，不随仓库发布。运行所需的 PNG 帧、`assets/sounds/` 下的 WAV 音效以及已生成的 `icon.png` / `assets/tray.ico` 都在仓库中，克隆后无需重新烘焙即可添加使用。
 
 ## 素材构建
 
@@ -116,7 +129,7 @@ pwsh -File tools/build-sounds.ps1 -Ffmpeg C:\path\to\ffmpeg.exe
 python tools/make-icon.py   # 需要 Pillow
 ```
 
-`tools/make-icon.py` 需要本地保留的 `png/OK/06_安静待机_flare_v3.png`，仓库不包含该目录；普通使用不需要重跑这个脚本。
+`tools/make-icon.py` 和 `tools/build-sounds.ps1` 分别需要本地保留的 `png/` 和 `sound/` 目录，这两个目录不在仓库中；普通使用不需要重跑这些脚本。
 
 当前帧烘焙参数：从 600×750 的透明 WebM 中裁出统一包围盒 `(158,0) 306×748`，缩放到 132×320，再透明留白到 160×320，抽帧 16fps，生成 48 帧/动作。所有动作共用同一个裁切框，避免切换动作时人物位置跳动。原始 WebM 总计约 3.6MB，PNG 帧序列运行时体积约 21MB。
 
@@ -153,7 +166,7 @@ python tools/make-icon.py   # 需要 Pillow
 
 以上角色图像及衍生动画素材的版权归王心凌及相关权利人所有。本项目不主张对这些素材的所有权，也不代表相关权利人作出授权；如需转载、分发或商用，请先自行确认并取得相应授权。代码部分的权利与素材权利相互独立。
 
-`sound/` 下的两份音效由项目维护者另行提供，本仓库不注明其原始出处，也不对其授予额外使用许可。
+`sound/` 源目录只保留在本地，不随仓库发布；运行时 `assets/sounds/` 中已包含转换后的两份 WAV 音效。这两份音效由项目维护者另行提供，本仓库不注明其原始出处，也不对其授予额外使用许可。
 
 ## 许可与署名
 

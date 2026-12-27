@@ -23,6 +23,7 @@ or represent that the rights holders have authorised redistribution. Obtain
 permission before republishing, redistributing, or using them commercially.
 The code's MIT terms do not cover those assets.
 
-The two sound files under `sound/` were provided separately by the project
-maintainer; their original source is not documented in this repository and
-they are not relicensed by the code's MIT terms.
+The source sound files under `sound/` are kept local and are not included in
+this repository. The runtime WAV copies under `assets/sounds/` were provided
+separately by the project maintainer; their original source is not documented
+here and they are not relicensed by the code's MIT terms.
