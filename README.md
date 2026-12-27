@@ -168,4 +168,4 @@ python tools/make-icon.py   # 需要 Pillow
 ## 许可与署名
 
 助手代码和 DSH bundle 做法改编自 `desktop-pet` 项目（其 README 声明代码为 MIT）；上游参考与素材权利说明见 `NOTICE.md`。角色图像及动画素材来源见上方「素材来源」，代码许可不覆盖这些素材本身。
-本仓库MIT许可，应用时请保留来源，尤其是原图片来源。
+本仓库采用 MIT 许可，完整条款见 `LICENSE`；应用时请保留来源，尤其是原图片来源。

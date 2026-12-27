@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Starts Cyndi, a transparent, always-on-top desktop pet that follows DeepSeek Harness collaboration with animated reactions.",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -23,6 +24,7 @@
     "icon.png",
     "README.md",
     "NOTICE.md",
+    "LICENSE",
     "tools",
     "tests"
   ],
