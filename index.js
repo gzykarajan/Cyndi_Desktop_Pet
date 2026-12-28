@@ -1,5 +1,5 @@
 /**
- * Host half of the Cyndi desktop-pet bundle.
+ * Host half of the Cyndi desktop pet bundle.
  *
  * Starts the standalone Cyndi helper (Windows PowerShell + WinForms/GDI+)
  * when DSH boots, delivers normalized collaboration events to it over a named

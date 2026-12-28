@@ -1,13 +1,12 @@
-// Cyndi desktop-pet helper for the DSH "cyndi-desktop-pet" bundle.
+// Cyndi desktop pet helper for the DSH "cyndi-desktop-pet" bundle.
 //
 // Renders a per-pixel-alpha, always-on-top, click-through-where-transparent
 // pet window from baked PNG frame sequences, plus a notification-area icon
 // whose context menu summons it. Compiled at runtime by start.ps1 with
 // Add-Type; no other runtime dependency.
 //
-// The layered-window, frame-cache and pipe plumbing is adapted from the
-// workspace's local desktop-pet helper (MIT). Cyndi-specific behavior:
-// base idle/thinking loops, one-shot overlays, DSH commands and sounds.
+// Cyndi behavior includes base idle/thinking loops, one-shot overlays, DSH
+// commands and sounds.
 
 using System;
 using System.Collections.Generic;
