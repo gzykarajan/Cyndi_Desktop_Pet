@@ -3,10 +3,15 @@
 The helper implementation in `helper/PetApp.cs`, `helper/start.ps1` and the
 DSH bundle pattern in `index.js` are adapted from the `desktop-pet`
 bundle that was already present in this DSH workspace. That project's README
-declares its code MIT and credits:
+declares its code MIT. Its material notice credits the following two projects
+for runtime asset-format conventions (asset directory layout, `manifest.json`
+and `move_strides.json`):
 
-- `PC2005-cloud/dsh-pet` (MIT) for the desktop-pet runtime format
-- `MerZlin/dsh-pet-indesktop` (MIT) for desktop-pet window behavior
+- `PC2005-cloud/dsh-pet` (MIT)
+- `MerZlin/dsh-pet-indesktop` (MIT)
+
+No source files from those two repositories are included here; the direct code
+reuse is from the local `desktop-pet` helper and bundle.
 
 The Cyndi character artwork and the GIF/WebM/PNG animation assets derived from
 it originate from a public gallery posted by Wang Xinling's Xiaohongshu
