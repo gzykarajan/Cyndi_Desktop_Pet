@@ -138,7 +138,7 @@ test('task turn with tool calls moves thinking -> done', () => {
 })
 
 test('quick chat turn and failed/aborted turns do not celebrate', () => {
-  for (const kind of ['completed', 'error', 'aborted', 'blocked', 'interrupted']) {
+  for (const kind of ['completed', 'error', 'aborted', 'blocked', 'interrupted', 'max-tokens', 'forked']) {
     const { bridge, commands } = makeBridge()
     const s = mainSession()
     bridge.handleSessionEvent(s, userEvent('请解释这个概念'))
@@ -252,4 +252,59 @@ test('turn end without a tracked turn never celebrates', () => {
   const { bridge, commands } = makeBridge()
   bridge.handleSessionEvent(mainSession('x'), turnEnd(2, 'completed'))
   assert.deepEqual(commands, [])
+})
+
+test('pause events outside the active turn or from other agents are ignored', () => {
+  const { bridge, commands } = makeBridge()
+  const s = mainSession('s1')
+  bridge.handlePaused({ agent: { id: 's1' }, id: 'before-turn' })
+  assert.deepEqual(commands, [])
+
+  bridge.handleSessionEvent(s, userEvent('请帮我分析这个项目'))
+  bridge.handleSessionEvent(s, turnStart(1))
+  bridge.handlePaused({ agent: { id: 'other' }, id: 'other-agent' })
+  assert.equal(bridge.base, 'thinking')
+  bridge.handleResumed({ agent: { id: 'other' }, id: 'other-agent' })
+  assert.equal(bridge.base, 'thinking')
+  assert.deepEqual(commands, ['base thinking'])
+})
+
+test('a missing turn-end reason goes back to idle without celebrating', () => {
+  const { bridge, commands } = makeBridge()
+  const s = mainSession()
+  bridge.handleSessionEvent(s, userEvent('请帮我分析这个项目'))
+  bridge.handleSessionEvent(s, turnStart(1))
+  bridge.handleSessionEvent(s, toolCall(1))
+  bridge.handleSessionEvent(s, { type: 'turn/end', data: { turn: 1 } })
+  assert.deepEqual(commands, ['base thinking', 'base idle'])
+})
+
+test('an away greeting is only added once per absence', () => {
+  const { bridge, commands, advance } = makeBridge()
+  const s = mainSession()
+  advance(31 * 60 * 1000)
+  bridge.handleSessionEvent(s, userEvent('帮我看看这个项目'))
+  bridge.handleSessionEvent(s, userEvent('再检查一下这个文件'))
+  assert.deepEqual(commands, ['base thinking', 'action greeting'])
+})
+
+test('cooldown allows a reaction exactly at its boundary', () => {
+  const { bridge, commands, advance } = makeBridge({ cooldowns: { happy: 1000 } })
+  const s = mainSession()
+  bridge.handleSessionEvent(s, userEvent('太好了'))
+  advance(999)
+  bridge.handleSessionEvent(s, userEvent('太好了'))
+  advance(1)
+  bridge.handleSessionEvent(s, userEvent('太好了'))
+  assert.deepEqual(commands, ['base thinking', 'action happy', 'action happy'])
+})
+
+test('a tool call after a human message without turn/start still completes', () => {
+  const { bridge, commands } = makeBridge()
+  const s = mainSession()
+  bridge.handleSessionEvent(s, userEvent('请帮我检查这个项目'))
+  bridge.handleSessionEvent(s, toolCall(7))
+  bridge.handleSessionEvent(s, turnEnd(7, 'completed'))
+  assert.deepEqual(commands, ['base thinking', 'done'])
+  assert.equal(bridge.base, 'idle')
 })

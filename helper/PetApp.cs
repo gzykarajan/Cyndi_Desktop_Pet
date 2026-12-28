@@ -23,7 +23,7 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 
-namespace DshPet
+namespace CyndiPet
 {
     internal static class Native
     {
@@ -404,6 +404,7 @@ namespace DshPet
         private readonly System.Windows.Forms.Timer tick;
         private readonly Random rng = new Random();
         private readonly Font bubbleFont;
+        private readonly Font bubbleEmojiFont;
 
         private ClipSpec current;
         private ClipSpec baseClip;
@@ -459,6 +460,7 @@ namespace DshPet
             alphaMask = new byte[canvas.Width * canvas.Height];
 
             bubbleFont = CreateBubbleFont();
+            bubbleEmojiFont = CreateBubbleEmojiFont();
 
             tick = new System.Windows.Forms.Timer();
             tick.Interval = 15;
@@ -479,6 +481,48 @@ namespace DshPet
                 catch { }
             }
             return new Font(FontFamily.GenericSansSerif, 13f, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        private static Font CreateBubbleEmojiFont()
+        {
+            foreach (var family in new[] { "Segoe UI Emoji", "Segoe UI Symbol" })
+            {
+                try
+                {
+                    var font = new Font(family, 13f, FontStyle.Regular, GraphicsUnit.Pixel);
+                    if (font.Name == family) return font;
+                    font.Dispose();
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        private static bool ContainsEmoji(string text)
+        {
+            for (int i = 0; i < text.Length; i++)
+            {
+                int codePoint = text[i];
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    codePoint = char.ConvertToUtf32(text, i);
+                    i++;
+                }
+                if (codePoint >= 0x1F000 || (codePoint >= 0x2600 && codePoint <= 0x27BF)) return true;
+            }
+            return false;
+        }
+
+        private static string NextTextElement(string text, ref int index)
+        {
+            char first = text[index];
+            if (char.IsHighSurrogate(first) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]))
+            {
+                index += 2;
+                return text.Substring(index - 2, 2);
+            }
+            index++;
+            return first.ToString();
         }
 
         protected override CreateParams CreateParams
@@ -802,12 +846,13 @@ namespace DshPet
 
         private void DrawBubble(Graphics g, string text)
         {
+            Font font = bubbleEmojiFont != null && ContainsEmoji(text) ? bubbleEmojiFont : bubbleFont;
             float pad = 9f;
             float maxTextWidth = cfg.CanvasWidth - 24f - pad * 2;
-            List<string> lines = WrapText(g, text, bubbleFont, maxTextWidth);
-            float lineHeight = bubbleFont.GetHeight(g) + 1f;
+            List<string> lines = WrapText(g, text, font, maxTextWidth);
+            float lineHeight = font.GetHeight(g) + 1f;
             float textHeight = lines.Count * lineHeight;
-            float boxWidth = Math.Min(cfg.CanvasWidth - 16f, LongestLine(g, lines) + pad * 2 + 4f);
+            float boxWidth = Math.Min(cfg.CanvasWidth - 16f, LongestLine(g, font, lines) + pad * 2 + 4f);
             float boxHeight = textHeight + pad * 2;
             float x = (cfg.CanvasWidth - boxWidth) / 2f;
             float y = cfg.BubbleHeight - boxHeight - 16f;
@@ -840,17 +885,17 @@ namespace DshPet
             {
                 for (int i = 0; i < lines.Count; i++)
                 {
-                    g.DrawString(lines[i], bubbleFont, textBrush, x + pad, y + pad + i * lineHeight);
+                    g.DrawString(lines[i], font, textBrush, x + pad, y + pad + i * lineHeight);
                 }
             }
         }
 
-        private static float LongestLine(Graphics g, List<string> lines)
+        private static float LongestLine(Graphics g, Font font, List<string> lines)
         {
             float max = 0f;
             foreach (var line in lines)
             {
-                float w = g.MeasureString(line, new Font("Microsoft YaHei UI", 13f, FontStyle.Regular, GraphicsUnit.Pixel)).Width;
+                float w = g.MeasureString(line, font).Width;
                 if (w > max) max = w;
             }
             return max;
@@ -862,8 +907,10 @@ namespace DshPet
             if (string.IsNullOrEmpty(text)) return lines;
             var current = new StringBuilder();
             float width = 0f;
-            foreach (char ch in text)
+            for (int i = 0; i < text.Length;)
             {
+                string element = NextTextElement(text, ref i);
+                char ch = element[0];
                 if (ch == '\n')
                 {
                     lines.Add(current.ToString());
@@ -871,16 +918,16 @@ namespace DshPet
                     width = 0f;
                     continue;
                 }
-                float charWidth = g.MeasureString(ch.ToString(), font).Width;
+                float charWidth = g.MeasureString(element, font).Width;
                 // Chinese punctuation must not start a line.
-                bool keepWithPrevious = "。，、！？；：）」』】…—～".IndexOf(ch) >= 0;
+                bool keepWithPrevious = element.Length == 1 && "。，、！？；：）」』】…—～".IndexOf(ch) >= 0;
                 if (!keepWithPrevious && width + charWidth > maxWidth && current.Length > 0)
                 {
                     lines.Add(current.ToString());
                     current.Length = 0;
                     width = 0f;
                 }
-                current.Append(ch);
+                current.Append(element);
                 width += charWidth;
             }
             if (current.Length > 0) lines.Add(current.ToString());
@@ -982,6 +1029,7 @@ namespace DshPet
                 if (canvasG != null) canvasG.Dispose();
                 if (canvas != null) canvas.Dispose();
                 if (bubbleFont != null) bubbleFont.Dispose();
+                if (bubbleEmojiFont != null) bubbleEmojiFont.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -990,7 +1038,7 @@ namespace DshPet
     /// <summary>Tray icon, context menu, named-pipe command surface, sound playback.</summary>
     internal sealed class TrayApp : ApplicationContext
     {
-        public const string PipeName = "dsh-cyndi-desktop-pet-v1";
+        public readonly string PipeName;
 
         private readonly PetConfig cfg;
         private readonly FrameCache cache;
@@ -1009,10 +1057,11 @@ namespace DshPet
         private bool soundEnabled;
         private bool quitting;
 
-        public TrayApp(PetConfig cfg, int parentPid)
+        public TrayApp(PetConfig cfg, int parentPid, string pipeName)
         {
             this.cfg = cfg;
             this.parentPid = parentPid;
+            this.PipeName = pipeName;
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             cache = new FrameCache(64);
             soundEnabled = cfg.SoundEnabled;
@@ -1196,7 +1245,7 @@ namespace DshPet
         {
             var thread = new Thread(PipeLoop);
             thread.IsBackground = true;
-            thread.Name = "dsh-pet-pipe";
+            thread.Name = "cyndi-pet-pipe";
             thread.Start();
         }
 
@@ -1367,32 +1416,39 @@ namespace DshPet
 
     public static class PetApp
     {
-        private const string MutexName = @"Local\dsh-cyndi-desktop-pet-v1";
+        private const string DefaultPipeName = "dsh-cyndi-desktop-pet-v1";
 
         public static string Run(string petJsonPath)
         {
-            return Run(petJsonPath, null, 0);
+            return Run(petJsonPath, null, 0, DefaultPipeName);
+        }
+
+        public static string Run(string petJsonPath, string diagDir, int parentPid)
+        {
+            return Run(petJsonPath, diagDir, parentPid, DefaultPipeName);
         }
 
         /// <summary>
         /// Runs the pet. When diagDir is non-empty the helper writes diag.txt and
         /// canvas.png there and exits, which makes headless verification possible.
         /// </summary>
-        public static string Run(string petJsonPath, string diagDir, int parentPid)
+        public static string Run(string petJsonPath, string diagDir, int parentPid, string pipeName)
         {
+            if (string.IsNullOrWhiteSpace(pipeName)) pipeName = DefaultPipeName;
+            string mutexName = @"Local\" + pipeName;
             bool createdNew;
-            using (var mutex = new Mutex(true, MutexName, out createdNew))
+            using (var mutex = new Mutex(true, mutexName, out createdNew))
             {
                 if (!createdNew)
                 {
-                    TryNotifyExisting();
+                    TryNotifyExisting(pipeName);
                     return "already-running";
                 }
                 Native.EnableDpiAwareness();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 PetConfig cfg = ConfigReader.Read(petJsonPath);
-                using (var context = new TrayApp(cfg, parentPid))
+                using (var context = new TrayApp(cfg, parentPid, pipeName))
                 {
                     if (!string.IsNullOrEmpty(diagDir))
                     {
@@ -1413,11 +1469,11 @@ namespace DshPet
             return "stopped";
         }
 
-        private static void TryNotifyExisting()
+        private static void TryNotifyExisting(string pipeName)
         {
             try
             {
-                using (var client = new NamedPipeClientStream(".", TrayApp.PipeName, PipeDirection.InOut))
+                using (var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut))
                 {
                     client.Connect(1500);
                     using (var writer = new StreamWriter(client, new UTF8Encoding(false)) { AutoFlush = true })

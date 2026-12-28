@@ -75,10 +75,10 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\helper\start.ps1 -Pet
 
 ## 测试与诊断
 
-触发与状态机单元测试（需要 Node.js）：
+Node.js 单元测试与资源校验（触发状态机、管道客户端、帧/音效/清单完整性）：
 
 ```powershell
-node --test tests/pet-bridge.test.mjs
+npm test
 ```
 
 助手端到端冒烟测试（实际启动透明窗口、走命名管道、验证动作叠加与回到 base、隐藏/显示行为，并输出 `tests/artifacts/*.png`）：
@@ -87,13 +87,25 @@ node --test tests/pet-bridge.test.mjs
 pwsh -File tests/helper-smoke.ps1
 ```
 
+Host 插件集成冒烟测试（实际启动助手，验证启动期命令排队、回合完成、并发命令不丢失，以及卸载后清理；需先退出正在运行的桌宠）：
+
+```powershell
+node tests/host-smoke.mjs
+```
+
+助手生命周期测试（单实例保护、父进程退出看门狗、诊断输出；同样需先退出正在运行的桌宠）：
+
+```powershell
+pwsh -File tests/helper-lifecycle.ps1
+```
+
 诊断模式（写出 `diag.txt` 和 `canvas.png` 后退出）：
 
 ```powershell
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\helper\start.ps1 -PetJson .\assets\pet.json -Diag .\tests\diag
 ```
 
-DSH 的运行时诊断：助手命名管道是 `dsh-cyndi-desktop-pet-v1`，支持 `ping`、`status`、`show`、`hide`、`quit`、`base idle|thinking`、`action <id>`、`done`、`greet`、`say <text>`、`capture <path>`。
+运行时诊断：独立启动时助手命名管道是 `dsh-cyndi-desktop-pet-v1`；由 DSH Host 启动时使用按 Host 进程隔离的 `dsh-cyndi-desktop-pet-v1-<Host PID>`。管道支持 `ping`、`status`、`show`、`hide`、`quit`、`base idle|thinking`、`action <id>`、`done`、`greet`、`say <text>`、`capture <path>`。
 
 ## 结构与实现
 
@@ -101,6 +113,7 @@ DSH 的运行时诊断：助手命名管道是 `dsh-cyndi-desktop-pet-v1`，支�
 |---|---|
 | `index.js` | DSH Host 插件：启动助手、订阅 DSH 会话事件、通过命名管道下发命令、卸载时清理 |
 | `lib/pet-bridge.js` | 纯 ESM 的触发规则和状态机，零第三方依赖，可单测 |
+| `lib/helper-client.js` | Host 侧串行命令队列：启动期重试连接，避免命名管道重建时丢失动作 |
 | `helper/start.ps1` | 用 Windows PowerShell 的 `Add-Type` 现场编译 `PetApp.cs` 并进入消息循环 |
 | `helper/PetApp.cs` | 透明 layered window、帧动画、托盘、点击/拖拽、音效、命名管道 |
 | `tools/clips.json` | 场景 ID、中文标签、源 WebM、帧率、是否循环 |
@@ -116,7 +129,7 @@ DSH 的运行时诊断：助手命名管道是 `dsh-cyndi-desktop-pet-v1`，支�
 | `cordis.patch.yml` | DSH bundle 插入行，含可调配置 |
 | `logs/helper.log` | 运行时启动/错误日志，由插件自动追加 |
 
-仓库只提交 8 个透明 WebM 源文件；`png/` 和 `sound/` 两个目录只在本地保留，不随仓库发布。运行所需的 PNG 帧、`assets/sounds/` 下的 WAV 音效以及已生成的 `icon.png` / `assets/tray.ico` 都在仓库中，克隆后无需重新烘焙即可添加使用。
+仓库 `sound/` 目录下的音频可自行提供。运行所需的 PNG 帧、`assets/sounds/` 下的 WAV 音效以及已生成的 `icon.png` / `assets/tray.ico` 都在仓库中，克隆后无需重新烘焙即可添加使用。
 
 ## 素材构建
 
@@ -145,6 +158,7 @@ python tools/make-icon.py   # 需要 Pillow
 ## 环境与边界
 
 - 运行时要求：Windows 10/11、Windows PowerShell 5.1、.NET Framework 4.8、DSH 桌面版。
+- 每个 DSH Host 进程拥有自己的助手实例和命名管道；同一 Host 内重复启动会唤起已有助手。助手异常退出或从托盘退出后不会自动重启，需要重新启用插件或重启 DSH。
 - DSH 插件只跟踪最近一条人类消息所在的顶层会话；如果你切换到另一个会话并发送消息，桌宠会跟随新会话。
 - 离开时间按「距离插件启动或上一条人类消息」估算，不等同于检测用户是否锁屏/切换窗口。
 - 「搞定」按「本轮有工具调用或持续至少 20 秒且正常完成」判断，不分析最终回答的语义；简单问答不会触发，也不会播放完成音效。
@@ -167,5 +181,5 @@ python tools/make-icon.py   # 需要 Pillow
 
 ## 许可与署名
 
-本项目为独立实现，设计上参考了 PC2005-cloud/dsh-pet、MerZlin/dsh-pet-indesktop 的公开思路；未复用其源码或素材，详见 `NOTICE.md`。角色图像及动画素材来源见上方「素材来源」，代码许可不覆盖这些素材本身。
-本仓库采用 MIT 许可，完整条款见 `LICENSE`；应用时请保留来源，尤其是原图片来源。
+本项目为独立实现，设计上参考了 PC2005-cloud/dsh-pet、MerZlin/dsh-pet-indesktop 的公开思路；未复用其源码或素材，详见 `NOTICE.md`。角色图像及动画素材来源见上方「素材来源」。
+代码与文档采用 MIT 许可，完整条款见 `LICENSE`；上述角色图像及动画素材不适用 MIT 许可，其版权、肖像权及相关权利归王心凌及相关权利人所有。本项目未取得转载或再分发授权，这些素材仅供个人本地测试自用，不建议再分发或商用。

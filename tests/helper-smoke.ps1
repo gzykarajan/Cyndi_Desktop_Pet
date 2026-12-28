@@ -78,6 +78,10 @@ try {
   $status = Wait-Status 'visible=True base=idle overlay=False clip=idle' 9000 'initial idle after greeting'
   Write-Host "ok initial: $status"
 
+  if ((Invoke-PetCommand 'bogus') -ne 'error unknown bogus') { throw 'unknown command should return an error' }
+  if ((Invoke-PetCommand 'base nonsense') -ne 'error base') { throw 'invalid base should return an error' }
+  Write-Host 'ok invalid commands are rejected without breaking the pipe'
+
   $null = Invoke-PetCommand 'base thinking'
   $status = Wait-Status 'base=thinking overlay=False clip=thinking' 3000 'thinking base'
   Write-Host "ok base thinking"
@@ -120,6 +124,23 @@ try {
   $status = Wait-Status 'visible=True base=idle overlay=False clip=idle' 2500 'back to idle'
   Write-Host "ok hidden, show and base restoration"
 
+  $null = Invoke-PetCommand 'say smoke bubble'
+  $status = Wait-Status 'bubble' 2000 'bubble text'
+  Write-Host 'ok say shows a bubble'
+
+  $null = Invoke-PetCommand 'base thinking'
+  $status = Wait-Status 'visible=True base=thinking overlay=False clip=thinking' 2500 'thinking before base switch test'
+  $null = Invoke-PetCommand 'action cheer'
+  $status = Wait-Status 'overlay=True clip=cheer' 1800 'cheer overlay before base switch'
+  $null = Invoke-PetCommand 'base idle'
+  $status = Wait-Status 'base=idle overlay=True clip=cheer' 1000 'base switch while overlay is active'
+  $status = Wait-Status 'base=idle overlay=False clip=idle' 5000 'return to the new base after overlay'
+  Write-Host 'ok base change during overlay returns to the new base'
+
+  $null = Invoke-PetCommand 'quit'
+  if (-not $proc.WaitForExit(5000)) { throw 'helper did not exit after quit' }
+  Write-Host 'ok graceful quit'
+
   Write-Host 'All helper smoke checks passed.'
 }
 catch {
@@ -130,4 +151,5 @@ finally {
   try { $null = Invoke-PetCommand 'quit' 500 } catch { }
   Start-Sleep -Milliseconds 500
   if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+  Remove-Item -LiteralPath $errors, $output -ErrorAction SilentlyContinue
 }

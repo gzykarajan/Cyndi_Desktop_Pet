@@ -7,45 +7,18 @@
  */
 import { spawn } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs'
-import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { HelperClient, hostPipeName, pipeBareName, sendPipeCommand } from './lib/helper-client.js'
 import { PetBridge } from './lib/pet-bridge.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const PIPE = '\\\\.\\pipe\\dsh-cyndi-desktop-pet-v1'
 
 function powershellPath() {
   const systemRoot = process.env.SystemRoot ?? process.env.windir ?? 'C:\\Windows'
   const full = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   return existsSync(full) ? full : 'powershell.exe'
-}
-
-/** Sends one command line to a running helper; resolves null when it is not listening. */
-function sendCommand(command, timeoutMs = 1500) {
-  return new Promise((resolve) => {
-    let settled = false
-    let socket
-    const finish = (value) => {
-      if (settled) return
-      settled = true
-      try {
-        socket?.destroy()
-      } catch {}
-      resolve(value)
-    }
-    socket = net.connect(PIPE)
-    socket.setEncoding('utf8')
-    socket.setTimeout(timeoutMs)
-    socket.on('connect', () => socket.write(`${command}\n`))
-    socket.on('data', (chunk) => {
-      if (chunk.includes('\n')) finish(chunk.trim())
-    })
-    socket.on('timeout', () => finish(null))
-    socket.on('error', () => finish(null))
-    socket.on('close', () => finish(null))
-  })
 }
 
 function minutesToMs(value, fallback) {
@@ -75,6 +48,8 @@ export function apply(ctx, config = {}) {
   let disposed = false
   let helperSeen = false
   let helperFailureLogged = false
+  const pipe = hostPipeName()
+  const helperPipe = pipeBareName(pipe)
   const logDir = path.join(HERE, 'logs')
   let helperLog = null
   try {
@@ -90,19 +65,30 @@ export function apply(ctx, config = {}) {
     } catch {}
   }
 
+  const helper = new HelperClient({
+    pipe,
+    onReply: () => {
+      if (disposed) return
+      helperSeen = true
+      helperFailureLogged = false
+    },
+    onError: (error, command) => {
+      if (disposed) return
+      writeHelperLog(`command failed: ${command} (${error})`)
+      if (!helperSeen && !helperFailureLogged) {
+        helperFailureLogged = true
+        ctx.logger?.info?.('[cyndi-desktop-pet] helper did not become ready; queued command was not delivered')
+      }
+    },
+    onDrop: (command) => {
+      if (!disposed) writeHelperLog(`queue full; dropped oldest command: ${command}`)
+    },
+  })
+
   const sendToHelper = (command) => {
     if (disposed) return
     if (command === 'done' || command.startsWith('action ')) writeHelperLog(`send ${command}`)
-    void sendCommand(command).then((reply) => {
-      if (disposed) return
-      if (reply !== null) {
-        helperSeen = true
-        helperFailureLogged = false
-      } else if (!helperSeen && !helperFailureLogged) {
-        helperFailureLogged = true
-        ctx.logger?.info?.('[cyndi-desktop-pet] helper is still starting; command deferred')
-      }
-    })
+    void helper.send(command)
   }
 
   const bridge = new PetBridge({
@@ -151,8 +137,10 @@ export function apply(ctx, config = {}) {
     petJson,
     '-ParentPid',
     String(process.pid),
+    '-PipeName',
+    helperPipe,
   ]
-  writeHelperLog(`spawn pid=${process.pid} shell=${shell}`)
+  writeHelperLog(`spawn pid=${process.pid} shell=${shell} pipe=${pipe}`)
   const child = spawn(shell, helperArgs, {
     windowsHide: true,
     detached: false,
@@ -175,19 +163,19 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => () => {
     disposed = true
     writeHelperLog('plugin disposing')
+    helper.close()
     // Remove the tray icon gracefully first, then make sure the helper is gone.
-    void sendCommand('quit').finally(() => {
-      setTimeout(() => {
-        try {
-          child.kill()
-        } catch {}
-      }, 600)
-      setTimeout(() => {
-        try {
-          helperLog?.end()
-        } catch {}
-      }, 800)
-    })
+    void sendPipeCommand(pipe, 'quit', { timeoutMs: 500, retryForMs: 500, retryDelayMs: 50 }).catch(() => {})
+    setTimeout(() => {
+      try {
+        child.kill()
+      } catch {}
+    }, 900)
+    setTimeout(() => {
+      try {
+        helperLog?.end()
+      } catch {}
+    }, 1200)
   })
 
   ctx.logger?.info?.('[cyndi-desktop-pet] helper started')

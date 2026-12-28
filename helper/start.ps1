@@ -14,7 +14,8 @@
 param(
   [Parameter(Mandatory = $true, Position = 0)][string]$PetJson,
   [string]$Diag = '',
-  [int]$ParentPid = 0
+  [int]$ParentPid = 0,
+  [string]$PipeName = 'dsh-cyndi-desktop-pet-v1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,7 +27,7 @@ if (-not (Test-Path -LiteralPath $PetJson)) { throw "pet.json not found: $PetJso
 
 Add-Type -Path $source -ReferencedAssemblies System.Windows.Forms, System.Drawing, System.Web.Extensions, System.Core
 if ($Diag) {
-  [DshPet.PetApp]::Run($PetJson, $Diag, $ParentPid) | Out-Null
+  [CyndiPet.PetApp]::Run($PetJson, $Diag, $ParentPid, $PipeName) | Out-Null
 } else {
-  [DshPet.PetApp]::Run($PetJson, $null, $ParentPid) | Out-Null
+  [CyndiPet.PetApp]::Run($PetJson, $null, $ParentPid, $PipeName) | Out-Null
 }

@@ -25,11 +25,20 @@
     "README.md",
     "NOTICE.md",
     "LICENSE",
+    "image",
     "tools",
-    "tests"
+    "tests/pet-bridge.test.mjs",
+    "tests/helper-client.test.mjs",
+    "tests/assets.test.mjs",
+    "tests/helper-smoke.ps1",
+    "tests/helper-lifecycle.ps1",
+    "tests/host-smoke.mjs"
   ],
   "scripts": {
-    "test": "node --test tests/pet-bridge.test.mjs"
+    "test": "node --test tests/pet-bridge.test.mjs tests/helper-client.test.mjs tests/assets.test.mjs"
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {
