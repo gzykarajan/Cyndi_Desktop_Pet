@@ -1,7 +1,7 @@
 <#
   Launches the Cyndi desktop pet helper.
 
-    start.ps1 -PetJson <package>\assets\pet.json [-ParentPid <pid>] [-Diag <dir>]
+    start.ps1 -PetJson <package>\assets\pet.json [-ParentPid <pid>] [-PipeName <name>] [-Diag <dir>]
 
   Normally spawned by the DSH cyndi-desktop-pet plugin on Host startup; it can also
   be run by hand to test the pet without DSH. The process stays alive until the
@@ -26,8 +26,4 @@ if (-not (Test-Path -LiteralPath $source)) { throw "PetApp.cs not found next to 
 if (-not (Test-Path -LiteralPath $PetJson)) { throw "pet.json not found: $PetJson" }
 
 Add-Type -Path $source -ReferencedAssemblies System.Windows.Forms, System.Drawing, System.Web.Extensions, System.Core
-if ($Diag) {
-  [CyndiPet.PetApp]::Run($PetJson, $Diag, $ParentPid, $PipeName) | Out-Null
-} else {
-  [CyndiPet.PetApp]::Run($PetJson, $null, $ParentPid, $PipeName) | Out-Null
-}
+[CyndiPet.PetApp]::Run($PetJson, $Diag, $ParentPid, $PipeName) | Out-Null

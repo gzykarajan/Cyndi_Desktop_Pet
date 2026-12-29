@@ -59,16 +59,15 @@ export function apply(ctx, config = {}) {
     helperLog.write(`\n[${new Date().toISOString()}] plugin activating\n`)
   } catch {}
   const writeHelperLog = (line) => {
+    if (!helperLog || helperLog.writableEnded || helperLog.destroyed) return
     try {
-      if (!helperLog || helperLog.writableEnded || helperLog.destroyed) return
-      helperLog?.write(`${new Date().toISOString()} ${line}\n`)
+      helperLog.write(`${new Date().toISOString()} ${line}\n`)
     } catch {}
   }
 
   const helper = new HelperClient({
     pipe,
     onReply: () => {
-      if (disposed) return
       helperSeen = true
       helperFailureLogged = false
     },
@@ -97,31 +96,19 @@ export function apply(ctx, config = {}) {
     minSubstantiveMs: secondsToMs(config?.doneMinSeconds, undefined),
   })
 
-  // Durable session events drive both base state and social triggers.
-  ctx.on('session/event', (session, event) => {
-    try {
-      bridge.handleSessionEvent(session, event)
-    } catch (error) {
-      ctx.logger?.warn?.(`[cyndi-desktop-pet] session event ignored: ${error?.message ?? error}`)
-    }
-  })
-
-  // A blocking wait (approval, user question) means DSH is waiting for the
-  // human, not thinking, so quiet down until the wait settles.
-  ctx.on('agent/paused', (payload) => {
-    try {
-      bridge.handlePaused(payload)
-    } catch (error) {
-      ctx.logger?.warn?.(`[cyndi-desktop-pet] pause event ignored: ${error?.message ?? error}`)
-    }
-  })
-  ctx.on('agent/resumed', (payload) => {
-    try {
-      bridge.handleResumed(payload)
-    } catch (error) {
-      ctx.logger?.warn?.(`[cyndi-desktop-pet] resume event ignored: ${error?.message ?? error}`)
-    }
-  })
+  const listen = (event, handler, label) => {
+    ctx.on(event, (...args) => {
+      try {
+        handler(...args)
+      } catch (error) {
+        ctx.logger?.warn?.(`[cyndi-desktop-pet] ${label}: ${error?.message ?? error}`)
+      }
+    })
+  }
+  listen('session/event', (session, event) => bridge.handleSessionEvent(session, event), 'session event ignored')
+  // Blocking waits (approval, user question) mean DSH is waiting for the human.
+  listen('agent/paused', (payload) => bridge.handlePaused(payload), 'pause event ignored')
+  listen('agent/resumed', (payload) => bridge.handleResumed(payload), 'resume event ignored')
 
   const shell = powershellPath()
   const helperArgs = [
@@ -143,7 +130,6 @@ export function apply(ctx, config = {}) {
   writeHelperLog(`spawn pid=${process.pid} shell=${shell} pipe=${pipe}`)
   const child = spawn(shell, helperArgs, {
     windowsHide: true,
-    detached: false,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 

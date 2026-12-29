@@ -77,7 +77,6 @@ foreach ($clip in $clips) {
     dir = "frames/$($clip.id)"
     fps = [int]$clip.fps
     loop = [bool]$clip.loop
-    hold = $false
     frames = $frames.Count
     group = $clip.group
   }

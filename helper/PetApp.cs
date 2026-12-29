@@ -138,10 +138,8 @@ namespace CyndiPet
     {
         public string Id = "";
         public string Label = "";
-        public string Group = "";
         public int Fps = 10;
         public bool Loop;
-        public bool Hold;
         public string[] Files = new string[0];
 
         public int FrameCount { get { return Files.Length; } }
@@ -174,24 +172,14 @@ namespace CyndiPet
         public ClipSpec PickFirst(string group)
         {
             List<string> ids;
-            if (!Groups.TryGetValue(group, out ids) || ids.Count == 0) return null;
-            ClipSpec c;
-            return Clips.TryGetValue(ids[0], out c) ? c : null;
+            return Groups.TryGetValue(group, out ids) && ids.Count > 0 ? GetClip(ids[0]) : null;
         }
 
         public ClipSpec PickRandom(string group, Random rng)
         {
             List<string> ids;
             if (!Groups.TryGetValue(group, out ids) || ids.Count == 0) return null;
-            string id = ids[rng.Next(ids.Count)];
-            ClipSpec c;
-            return Clips.TryGetValue(id, out c) ? c : null;
-        }
-
-        public bool HasGroup(string group)
-        {
-            List<string> ids;
-            return Groups.TryGetValue(group, out ids) && ids.Count > 0;
+            return GetClip(ids[rng.Next(ids.Count)]);
         }
 
         public ClipSpec GetClip(string id)
@@ -225,28 +213,20 @@ namespace CyndiPet
             foreach (var kv in sounds) cfg.SoundFiles[kv.Key] = Str(kv.Value);
 
             var baseMap = Obj(Get(root, "base"));
-            cfg.BaseIdleId = Str(Get(baseMap, "idle"));
-            cfg.BaseThinkingId = Str(Get(baseMap, "thinking"));
-            if (cfg.BaseIdleId.Length == 0) cfg.BaseIdleId = "idle";
-            if (cfg.BaseThinkingId.Length == 0) cfg.BaseThinkingId = "thinking";
+            cfg.BaseIdleId = Str(Get(baseMap, "idle"), "idle");
+            cfg.BaseThinkingId = Str(Get(baseMap, "thinking"), "thinking");
 
             var character = Obj(Get(root, "character"));
             cfg.CharacterName = Str(Get(character, "name"));
 
             var ui = Obj(Get(root, "ui"));
-            cfg.TrayTooltip = Str(Get(ui, "trayTooltip"));
-            cfg.MenuShow = Str(Get(ui, "menuShow"));
-            cfg.MenuHide = Str(Get(ui, "menuHide"));
-            cfg.MenuQuit = Str(Get(ui, "menuQuit"));
-            cfg.MenuActions = Str(Get(ui, "menuActions"));
-            cfg.MenuSound = Str(Get(ui, "menuSound"));
-            if (cfg.TrayTooltip.Length == 0) cfg.TrayTooltip = cfg.CharacterName;
+            cfg.TrayTooltip = Str(Get(ui, "trayTooltip"), cfg.CharacterName);
             if (cfg.TrayTooltip.Length > 63) cfg.TrayTooltip = cfg.TrayTooltip.Substring(0, 63);
-            if (cfg.MenuShow.Length == 0) cfg.MenuShow = "Show me";
-            if (cfg.MenuHide.Length == 0) cfg.MenuHide = "Hide";
-            if (cfg.MenuQuit.Length == 0) cfg.MenuQuit = "Quit";
-            if (cfg.MenuActions.Length == 0) cfg.MenuActions = "Actions";
-            if (cfg.MenuSound.Length == 0) cfg.MenuSound = "Sound";
+            cfg.MenuShow = Str(Get(ui, "menuShow"), "Show me");
+            cfg.MenuHide = Str(Get(ui, "menuHide"), "Hide");
+            cfg.MenuQuit = Str(Get(ui, "menuQuit"), "Quit");
+            cfg.MenuActions = Str(Get(ui, "menuActions"), "Actions");
+            cfg.MenuSound = Str(Get(ui, "menuSound"), "Sound");
 
             var lines = Obj(Get(root, "lines"));
             cfg.GreetLines = StrList(Get(lines, "greet"));
@@ -259,11 +239,9 @@ namespace CyndiPet
                 clip.Id = Str(Get(o, "id"));
                 if (clip.Id.Length == 0) continue;
                 clip.Label = Str(Get(o, "label"));
-                clip.Group = Str(Get(o, "group"));
                 clip.Fps = Int(Get(o, "fps"), 10);
                 if (clip.Fps <= 0) clip.Fps = 10;
                 clip.Loop = Bool(Get(o, "loop"), false);
-                clip.Hold = Bool(Get(o, "hold"), false);
                 string dir = Str(Get(o, "dir"));
                 string full = Path.Combine(cfg.RootDir, dir.Replace('/', Path.DirectorySeparatorChar));
                 if (Directory.Exists(full))
@@ -309,9 +287,10 @@ namespace CyndiPet
             return result;
         }
 
-        internal static string Str(object o)
+        internal static string Str(object o, string def = "")
         {
-            return o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture);
+            string value = o == null ? "" : Convert.ToString(o, CultureInfo.InvariantCulture);
+            return value.Length > 0 ? value : def;
         }
 
         internal static int Int(object o, int def)
@@ -430,7 +409,6 @@ namespace CyndiPet
         private int lastPushedFrame = -1;
         private bool dirty = true;
 
-        public event Action<ClipSpec> ClipFinished;
         public event Action RightClicked;
 
         public PetWindow(PetConfig cfg, FrameCache cache)
@@ -459,33 +437,18 @@ namespace CyndiPet
             premulBuffer = new byte[canvas.Width * canvas.Height * 4];
             alphaMask = new byte[canvas.Width * canvas.Height];
 
-            bubbleFont = CreateBubbleFont();
-            bubbleEmojiFont = CreateBubbleEmojiFont();
+            bubbleFont = CreateFont(new[] { "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "SimSun" })
+                ?? new Font(FontFamily.GenericSansSerif, 13f, FontStyle.Regular, GraphicsUnit.Pixel);
+            bubbleEmojiFont = CreateFont(new[] { "Segoe UI Emoji", "Segoe UI Symbol" });
 
             tick = new System.Windows.Forms.Timer();
             tick.Interval = 15;
             tick.Tick += OnTick;
         }
 
-        private static Font CreateBubbleFont()
+        private static Font CreateFont(string[] families)
         {
-            string[] families = { "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "SimSun" };
             foreach (var family in families)
-            {
-                try
-                {
-                    var font = new Font(family, 13f, FontStyle.Regular, GraphicsUnit.Pixel);
-                    if (font.Name == family) return font;
-                    font.Dispose();
-                }
-                catch { }
-            }
-            return new Font(FontFamily.GenericSansSerif, 13f, FontStyle.Regular, GraphicsUnit.Pixel);
-        }
-
-        private static Font CreateBubbleEmojiFont()
-        {
-            foreach (var family in new[] { "Segoe UI Emoji", "Segoe UI Symbol" })
             {
                 try
                 {
@@ -589,7 +552,7 @@ namespace CyndiPet
             Location = new Point(Math.Max(work.Left, x), Math.Max(work.Top, y));
         }
 
-        public void PlayClip(ClipSpec clip, bool announce)
+        private void PlayClip(ClipSpec clip)
         {
             if (clip == null || clip.FrameCount == 0) return;
             current = clip;
@@ -598,12 +561,6 @@ namespace CyndiPet
             finished = false;
             falling = false;
             dirty = true;
-            if (announce) { }
-        }
-
-        public void PlayGroup(string group)
-        {
-            PlayClip(cfg.PickRandom(group, rng), false);
         }
 
         /// <summary>Sets the persistent state (idle or thinking) shown whenever no overlay is active.</summary>
@@ -611,7 +568,7 @@ namespace CyndiPet
         {
             if (clip == null || clip.FrameCount == 0) return;
             baseClip = clip;
-            if (!overlayActive) PlayClip(baseClip, false);
+            if (!overlayActive) PlayClip(baseClip);
         }
 
         /// <summary>Plays a one-shot reaction over the persistent state, then returns to it.</summary>
@@ -619,16 +576,14 @@ namespace CyndiPet
         {
             if (clip == null || clip.FrameCount == 0) return;
             overlayActive = true;
-            PlayClip(clip, false);
+            PlayClip(clip);
         }
 
         private void ReturnToBase()
         {
             overlayActive = false;
-            if (baseClip != null && baseClip.FrameCount > 0) PlayClip(baseClip, false);
+            if (baseClip != null && baseClip.FrameCount > 0) PlayClip(baseClip);
         }
-
-        public bool IsOverlayActive { get { return overlayActive; } }
 
         public void Say(string text, double seconds)
         {
@@ -643,15 +598,6 @@ namespace CyndiPet
         {
             if (pool == null || pool.Count == 0) return;
             Say(pool[rng.Next(pool.Count)], seconds);
-        }
-
-        public bool IsIdle
-        {
-            get
-            {
-                List<string> idleIds;
-                return current != null && cfg.Groups.TryGetValue("idle", out idleIds) && idleIds.Contains(current.Id);
-            }
         }
 
         private void OnTick(object sender, EventArgs e)
@@ -682,20 +628,11 @@ namespace CyndiPet
                         {
                             frameIndex = 0;
                         }
-                        else if (current.Hold)
-                        {
-                            frameIndex = current.FrameCount - 1;
-                            finished = true;
-                        }
                         else
                         {
                             frameIndex = current.FrameCount - 1;
                             finished = true;
-                            bool wasOverlay = overlayActive;
-                            ClipSpec finishedClip = current;
-                            if (wasOverlay) ReturnToBase();
-                            var handler = ClipFinished;
-                            if (handler != null) handler(finishedClip);
+                            if (overlayActive) ReturnToBase();
                             break;
                         }
                     }
@@ -956,7 +893,7 @@ namespace CyndiPet
                 dragStartCursor = Cursor.Position;
                 dragOffset = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top);
                 falling = false;
-                if (cfg.HasGroup("drag")) PlayOverlay(cfg.PickFirst("drag"));
+                PlayOverlay(cfg.PickFirst("drag"));
             }
         }
 
@@ -985,7 +922,7 @@ namespace CyndiPet
             dragging = false;
             if (!dragMoved)
             {
-                if (cfg.HasGroup("click")) PlayOverlay(cfg.PickRandom("click", rng));
+                PlayOverlay(cfg.PickRandom("click", rng));
                 SayRandom(cfg.ClickLines, 2.6);
                 return;
             }
@@ -1038,19 +975,17 @@ namespace CyndiPet
     /// <summary>Tray icon, context menu, named-pipe command surface, sound playback.</summary>
     internal sealed class TrayApp : ApplicationContext
     {
-        public readonly string PipeName;
+        private readonly string PipeName;
 
         private readonly PetConfig cfg;
         private readonly FrameCache cache;
         private readonly NotifyIcon tray;
         private readonly ContextMenuStrip menu;
         private readonly ToolStripMenuItem soundItem;
-        private readonly Random rng = new Random();
         private readonly SynchronizationContext ui;
         private readonly System.Windows.Forms.Timer watchdog;
         private readonly int parentPid;
         private PetWindow window;
-        private DateTime lastInteraction = DateTime.UtcNow;
         private string baseGroup = "idle";
         private ClipSpec baseClip;
         private SoundPlayer soundPlayer;
@@ -1105,7 +1040,8 @@ namespace CyndiPet
             if (cfg.ShowOnStart) Summon();
             // Open the command pipe only after the window and greeting exist, so
             // a Host command cannot observe (or race with) a half-initialized pet.
-            StartPipeServer();
+            var pipeThread = new Thread(PipeLoop) { IsBackground = true, Name = "cyndi-pet-pipe" };
+            pipeThread.Start();
         }
 
         /// <summary>True when the Harness Host that spawned us has exited, so the
@@ -1149,7 +1085,6 @@ namespace CyndiPet
 
         private void Summon()
         {
-            lastInteraction = DateTime.UtcNow;
             var w = EnsureWindow();
             if (!w.Visible) w.Start();
             w.TopMost = true;
@@ -1158,7 +1093,6 @@ namespace CyndiPet
 
         private void HidePet()
         {
-            lastInteraction = DateTime.UtcNow;
             if (window != null && window.Visible) window.Hide();
         }
 
@@ -1197,7 +1131,6 @@ namespace CyndiPet
 
         private void DemoAction(string id)
         {
-            lastInteraction = DateTime.UtcNow;
             var w = EnsureWindow();
             if (!w.Visible) w.Start();
             w.TopMost = true;
@@ -1207,11 +1140,17 @@ namespace CyndiPet
         private void ToggleSound()
         {
             soundEnabled = !soundEnabled;
-            if (soundItem != null) soundItem.Checked = soundEnabled;
-            if (!soundEnabled && soundPlayer != null)
-            {
-                try { soundPlayer.Stop(); } catch { }
-            }
+            soundItem.Checked = soundEnabled;
+            if (!soundEnabled) StopSound(false);
+        }
+
+        private void StopSound(bool dispose)
+        {
+            if (soundPlayer == null) return;
+            try { soundPlayer.Stop(); } catch { }
+            if (!dispose) return;
+            try { soundPlayer.Dispose(); } catch { }
+            soundPlayer = null;
         }
 
         private void PlaySound(string id)
@@ -1223,12 +1162,7 @@ namespace CyndiPet
             {
                 string path = Path.Combine(cfg.RootDir, relative.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(path)) return;
-                if (soundPlayer != null)
-                {
-                    try { soundPlayer.Stop(); } catch { }
-                    try { soundPlayer.Dispose(); } catch { }
-                    soundPlayer = null;
-                }
+                StopSound(true);
                 soundPlayer = new SoundPlayer(path);
                 soundPlayer.Play();
             }
@@ -1237,16 +1171,7 @@ namespace CyndiPet
 
         private void ShowMenu()
         {
-            lastInteraction = DateTime.UtcNow;
             menu.Show(Cursor.Position);
-        }
-
-        private void StartPipeServer()
-        {
-            var thread = new Thread(PipeLoop);
-            thread.IsBackground = true;
-            thread.Name = "cyndi-pet-pipe";
-            thread.Start();
         }
 
         private void PipeLoop()
@@ -1261,9 +1186,7 @@ namespace CyndiPet
                         server.WaitForConnection();
                         string command;
                         using (var reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, true))
-                        {
                             command = reader.ReadLine();
-                        }
                         string reply = HandleCommand(command);
                         using (var writer = new StreamWriter(server, new UTF8Encoding(false), 1024, true))
                         {
@@ -1272,12 +1195,17 @@ namespace CyndiPet
                         }
                     }
                 }
-                catch (Exception)
+                catch
                 {
                     if (quitting) return;
                     Thread.Sleep(400);
                 }
             }
+        }
+
+        private void Post(Action action)
+        {
+            ui.Post(delegate { action(); }, null);
         }
 
         private string HandleCommand(string command)
@@ -1312,39 +1240,39 @@ namespace CyndiPet
                     return result;
                 }
                 case "show":
-                    ui.Post(delegate { Summon(); }, null);
+                    Post(Summon);
                     return "ok show";
                 case "hide":
-                    ui.Post(delegate { HidePet(); }, null);
+                    Post(HidePet);
                     return "ok hide";
                 case "quit":
-                    ui.Post(delegate { Quit(); }, null);
+                    Post(Quit);
                     return "ok quit";
                 case "say":
-                    ui.Post(delegate
+                    Post(delegate
                     {
                         var w = EnsureWindow();
                         if (!w.Visible) w.Show();
                         w.Say(argument, 3.0);
-                    }, null);
+                    });
                     return "ok say";
                 case "action":
                 case "play":
-                    ui.Post(delegate { TriggerAction(argument); }, null);
+                    Post(delegate { TriggerAction(argument); });
                     return "ok play " + argument;
                 case "base":
                 {
                     string group = argument.Trim().ToLowerInvariant();
                     if (group == "quiet") group = "idle";
                     if (group != "idle" && group != "thinking") return "error base";
-                    ui.Post(delegate { SetBaseGroup(group); }, null);
+                    Post(delegate { SetBaseGroup(group); });
                     return "ok base " + group;
                 }
                 case "done":
-                    ui.Post(delegate { TriggerAction("done"); }, null);
+                    Post(delegate { TriggerAction("done"); });
                     return "ok done";
                 case "greet":
-                    ui.Post(delegate { TriggerAction("greeting"); }, null);
+                    Post(delegate { TriggerAction("greeting"); });
                     return "ok greet";
                 default:
                     return "error unknown " + verb;
@@ -1375,21 +1303,11 @@ namespace CyndiPet
             File.WriteAllText(Path.Combine(dir, "diag.txt"), sb.ToString(), new UTF8Encoding(false));
         }
 
-        public void QuitForDiagnostics()
-        {
-            Quit();
-        }
-
-        private void Quit()
+        public void Quit()
         {
             if (quitting) return;
             quitting = true;
-            if (soundPlayer != null)
-            {
-                try { soundPlayer.Stop(); } catch { }
-                try { soundPlayer.Dispose(); } catch { }
-                soundPlayer = null;
-            }
+            StopSound(true);
             try { tray.Visible = false; } catch { }
             try { tray.Dispose(); } catch { }
             if (window != null)
@@ -1417,16 +1335,6 @@ namespace CyndiPet
     public static class PetApp
     {
         private const string DefaultPipeName = "dsh-cyndi-desktop-pet-v1";
-
-        public static string Run(string petJsonPath)
-        {
-            return Run(petJsonPath, null, 0, DefaultPipeName);
-        }
-
-        public static string Run(string petJsonPath, string diagDir, int parentPid)
-        {
-            return Run(petJsonPath, diagDir, parentPid, DefaultPipeName);
-        }
 
         /// <summary>
         /// Runs the pet. When diagDir is non-empty the helper writes diag.txt and
@@ -1458,13 +1366,12 @@ namespace CyndiPet
                         {
                             diagTimer.Stop();
                             context.WriteDiagnostics(diagDir);
-                            context.QuitForDiagnostics();
+                            context.Quit();
                         };
                         diagTimer.Start();
                     }
                     Application.Run(context);
                 }
-                GC.KeepAlive(mutex);
             }
             return "stopped";
         }
