@@ -100,6 +100,10 @@ test('social phrases are classified conservatively', () => {
     '真乖，摸摸头': 'shy',
     '爱你，贴贴': 'heart',
     '最喜欢你了': 'heart',
+    '我爱王心凌': 'heart',
+    '我爱心凌姐': 'heart',
+    '我爱Cyndi': 'heart',
+    '我爱cyndi！': 'heart',
     '好难啊，这个 bug 又报错了': 'cheer',
     '好累，不想写代码': 'cheer',
     '怎么办呀，压力好大': 'cheer',
@@ -107,6 +111,14 @@ test('social phrases are classified conservatively', () => {
   }
   for (const [text, action] of Object.entries(cases)) {
     assert.equal(classifySocial(text), action, text)
+  }
+})
+
+test('affection phrases emit the heart action command', () => {
+  for (const text of ['我爱王心凌', '我爱心凌姐', '我爱Cyndi']) {
+    const { bridge, commands } = makeBridge()
+    bridge.handleSessionEvent(mainSession(), userEvent(text))
+    assert.deepEqual(commands, ['base thinking', 'action heart'], text)
   }
 })
 
@@ -121,6 +133,7 @@ test('development discussion and work requests do not trigger social actions', (
     '太棒了，能帮我修复这个问题吗',
     '请检查一下表情帧',
     '这个项目的 README 要更新',
+    '我爱王心凌，帮我改一下这个 bug',
   ]
   for (const text of texts) assert.equal(classifySocial(text), null, text)
 })
